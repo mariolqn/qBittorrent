@@ -288,8 +288,12 @@ qreal PeerInfo::calcRelevance(const QBitArray &allPieces) const
     if (localMissing <= 0)
         return 0;
 
-    const QBitArray peerPieces = pieces();
-    const qsizetype remoteHaves = (peerPieces & (~allPieces)).count(true);
+    // Avoid inverting allPieces. QBitArray::count() can include an uninitialized
+    // trailing byte in the result of operator~.
+    QBitArray availablePieces = pieces();
+    availablePieces.truncate(allPieces.size());
+    availablePieces |= allPieces;
+    const qsizetype remoteHaves = localMissing - availablePieces.count(false);
     return static_cast<qreal>(remoteHaves) / localMissing;
 }
 
