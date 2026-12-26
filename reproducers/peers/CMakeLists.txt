@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(CheckBitArray LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core)
+add_executable(check-bit-count main.cpp)
+target_compile_features(check-bit-count PRIVATE cxx_std_20)
+target_link_libraries(check-bit-count PRIVATE Qt::Core)

@@ -1,0 +1,51 @@
+qBittorrent #15630
+Base a423f85fc6eac2907716615091979cdde6aa3d3e
+Patched src/app/main.cpp blob 13ce541
+macOS 27.3 arm64, Qt 6.12.1, libtorrent 2.1.3, GUI=OFF
+
+Compiler, preprocessor and isolated helper checks
+PASS macOS GUI preprocessing unchanged
+PASS Windows GUI preprocessing unchanged
+PASS Windows nox preprocessing unchanged
+PASS Linux GUI preprocessing unchanged
+PASS Linux nox preprocessing unchanged
+PASS Haiku nox preprocessing unchanged
+PASS reference main.cpp fails only on the deprecated daemon() call
+PASS patched main.cpp compiles with -Werror=deprecated-declarations
+PASS native branch preserves argv, cwd and QBT_DAEMON, sets PATH once, clears marker
+PASS one detached child, profile lock released, null stdio, inherited FD closed
+
+The preprocessor checks compare active code and include names under
+the listed macros. Only the macOS nox binaries were used for the
+runtime tests below.
+
+Patched qbittorrent-nox, isolated temporary profile, IP traffic denied
+Testing inherited RLIM_INFINITY and a sentinel FD >= 4096
+PASS version
+PASS invalid
+PASS foreground (disabled daemon, original session, lock, SIGTERM)
+PASS failure
+PASS short (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS long (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS environment (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS combined (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+
+Patched qbittorrent-nox, default inherited soft limit
+PASS version
+PASS invalid
+PASS foreground (disabled daemon, original session, lock, SIGTERM)
+PASS failure
+PASS short (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS long (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS environment (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS combined (one daemon, session, argv, lock, duplicate, SIGTERM, stdio, no inherited FD)
+PASS no matching test processes
+
+The short and long cases exercise -d and --daemon respectively.
+The environment case uses QBT_DAEMON=1 without command-line flags.
+The combined case passes both flags and QBT_DAEMON=TrUe.
+The failure case explicitly denies process creation and checks exit code 1,
+a clear error on stderr, and release of the instance lock.
+
+No torrents were added, the WebUI and peer discovery were disabled, and
+the first-run notice was left unaccepted. No external network was used.

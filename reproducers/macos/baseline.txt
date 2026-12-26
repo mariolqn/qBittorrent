@@ -1,0 +1,38 @@
+qBittorrent a423f85fc6eac2907716615091979cdde6aa3d3e, GUI=OFF
+macOS 27.3 arm64, Qt 6.12.1, libtorrent 2.1.3
+
+Ran the unmodified qbittorrent-nox with a temporary relative profile
+containing spaces and non-ASCII characters. The test denied IP traffic,
+disabled WebUI and discovery, and supplied no torrents.
+
+PASS --daemon --version
+PASS -d --deliberately-invalid-option (rejected)
+PASS foreground control with QBT_DAEMON=0 (original session, lock, clean SIGTERM)
+FAIL -d
+
+The launcher displayed the first-run notice and returned 0, but the
+daemon did not acquire the profile lock within 12 seconds. The macOS
+diagnostic report's binary UUID matched the unmodified executable.
+No matching process remained after the failure.
+
+Exception        EXC_CRASH (SIGABRT)
+Termination      SIGNAL 6
+Diagnostic       *** multi-threaded process forked ***
+Diagnostic       crashed on child side of fork pre-exec
+
+Selected frames from the faulting thread in crash-report order
+ 3  CarbonCore       USING_FORK_WITHOUT_EXEC_IS_NOT_SUPPORTED_BY_FILE_MANAGER
+15  CoreFoundation   CFURLCopyResourcePropertyForKey
+17  QtCore           qt_apple_bundleType(QString const&)
+22  QtCore           QCoreApplication::libraryPaths()
+27  QtNetwork        QTlsBackend::availableBackendNames()
+33  QtNetwork        QSslCertificate::QSslCertificate(QIODevice*, QSsl::EncodingFormat)
+36  qbittorrent-nox  BitTorrent::AddTorrentParams::AddTorrentParams()
+38  qbittorrent-nox  QBtCommandLineParameters::QBtCommandLineParameters(QProcessEnvironment const&)
+40  qbittorrent-nox  parseCommandLine(QList<QString> const&)    cmdoptions.cpp:448
+41  qbittorrent-nox  Application::Application(int&, char**)      application.cpp:302
+43  qbittorrent-nox  main                                       main.cpp:295
+
+The last frame in main is the second Application construction after
+daemon(1, 0). The child invokes the macOS file manager while Qt locates
+its TLS backend, before qBittorrent initializes a BitTorrent session.
