@@ -1,0 +1,6 @@
+Platform "cocoa" style QMacStyle Qt 6.12.1 focus true default true editable true edit triggers QFlags<QAbstractItemView::EditTrigger>(NoEditTriggers)
+initial Return list 1 dialog 1 button clicks 1 fileSelected 1 actual file 3 expected 3
+initial keypad Enter list 1 dialog 1 button clicks 1 fileSelected 1 actual file 3 expected 3
+down Return list 1 dialog 1 button clicks 1 fileSelected 1 actual file 2 expected 2
+down keypad Enter list 1 dialog 1 button clicks 1 fileSelected 1 actual file 2 expected 2
+Preview button control passed. Activation failures 0

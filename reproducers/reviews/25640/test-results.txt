@@ -1,0 +1,4 @@
+base normal {'passed': 10}
+base scribble {'failed_4_expected_0_line_55': 10}
+head normal {'passed': 10}
+head scribble {'passed': 10}
