@@ -1,0 +1,85 @@
+cmake_minimum_required(VERSION 3.24)
+project(RssDisplayCheck LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOGEN_PARALLEL 1)
+set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
+
+set(QBT_SOURCE "" CACHE PATH "qBittorrent source directory")
+set(QBT_BUILD "" CACHE PATH "Existing GUI build with qbt_base and qbt_gui")
+if(NOT EXISTS "${QBT_SOURCE}/src/gui/rss/rsswidget.cpp" OR NOT EXISTS "${QBT_BUILD}/CMakeCache.txt")
+    message(FATAL_ERROR "Specify QBT_SOURCE and QBT_BUILD for an existing qBittorrent GUI build")
+endif()
+load_cache("${QBT_BUILD}" READ_WITH_PREFIX qbt_ GUI PLUGINS DBUS WEBUI
+           CMAKE_PREFIX_PATH Qt6_DIR LibtorrentRasterbar_DIR OPENSSL_ROOT_DIR)
+if(NOT qbt_GUI)
+    message(FATAL_ERROR "The supplied build must have GUI enabled")
+endif()
+list(APPEND CMAKE_PREFIX_PATH ${qbt_CMAKE_PREFIX_PATH})
+foreach(name Qt6_DIR LibtorrentRasterbar_DIR OPENSSL_ROOT_DIR)
+    if(qbt_${name} AND NOT DEFINED ${name})
+        set(${name} "${qbt_${name}}")
+    endif()
+endforeach()
+
+find_package(Qt6 6.10 REQUIRED COMPONENTS Core CorePrivate Test Network Sql Xml Gui Widgets Svg)
+find_package(LibtorrentRasterbar CONFIG QUIET)
+if(NOT TARGET LibtorrentRasterbar::torrent-rasterbar)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LibtorrentRasterbar REQUIRED IMPORTED_TARGET libtorrent-rasterbar)
+    add_library(LibtorrentRasterbar::torrent-rasterbar ALIAS PkgConfig::LibtorrentRasterbar)
+endif()
+find_package(OpenSSL REQUIRED)
+find_package(ZLIB REQUIRED)
+
+# Recompile the dialog, Designer allocation and list together for each variant.
+# Use the matching, prebuilt application libraries for unchanged dependencies.
+set(src "${QBT_SOURCE}/src")
+qt6_wrap_ui(form "${src}/gui/rss/rsswidget.ui")
+add_executable(rss-display display.cpp offline.cpp ${form}
+    "${src}/gui/rss/rsswidget.cpp" "${src}/gui/rss/articlelistwidget.cpp"
+    "${src}/icons/icons.qrc")
+target_include_directories(rss-display PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${src}")
+target_compile_definitions(rss-display PRIVATE QT_FORCE_ASSERTS QT_NO_CAST_FROM_ASCII
+    QT_NO_CAST_TO_ASCII QT_NO_CAST_FROM_BYTEARRAY QT_NO_CONTEXTLESS_CONNECT
+    QT_NO_NARROWING_CONVERSIONS_IN_CONNECT QT_USE_QSTRINGBUILDER QT_STRICT_ITERATORS)
+if(LibtorrentRasterbar_VERSION VERSION_GREATER_EQUAL 2.0)
+    target_compile_definitions(rss-display PRIVATE QBT_USES_LIBTORRENT2)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(rss-display PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+function(qbt_archive subdir name)
+    find_library(archive_file NAMES "${name}" PATHS "${QBT_BUILD}/src/${subdir}"
+                 NO_DEFAULT_PATH NO_CACHE REQUIRED)
+    target_link_libraries(rss-display PRIVATE "${archive_file}")
+endfunction()
+qbt_archive(gui qbt_gui)
+if(qbt_WEBUI)
+    qbt_archive(webui qbt_webui)
+else()
+    target_compile_definitions(rss-display PRIVATE DISABLE_WEBUI)
+endif()
+qbt_archive(base qbt_base)
+if(qbt_PLUGINS)
+    qbt_archive(base/3rdparty/lua qbt_lua)
+    target_compile_definitions(rss-display PRIVATE ENABLE_PLUGINS)
+endif()
+if(qbt_DBUS)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(rss-display PRIVATE Qt6::DBus)
+    target_compile_definitions(rss-display PRIVATE QBT_USES_DBUS)
+endif()
+target_link_libraries(rss-display PRIVATE LibtorrentRasterbar::torrent-rasterbar
+    Qt6::Core Qt6::CorePrivate Qt6::Test Qt6::Network Qt6::Sql Qt6::Xml Qt6::Gui Qt6::Widgets
+    OpenSSL::Crypto OpenSSL::SSL ZLIB::ZLIB)
+if(APPLE)
+    target_link_options(rss-display PRIVATE -Wl,-dead_strip)
+    target_link_libraries(rss-display PRIVATE objc "-framework AppKit" "-framework Carbon"
+        "-framework IOKit" "-framework UserNotifications" "-framework UniformTypeIdentifiers"
+        "-framework DiskArbitration")
+elseif(UNIX)
+    target_link_options(rss-display PRIVATE -Wl,--gc-sections)
+endif()

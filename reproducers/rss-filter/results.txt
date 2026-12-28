@@ -1,0 +1,101 @@
+RSS title filtering on macOS 27.3 arm64, Qt 6.12.1, libtorrent 2.1.3
+Base    d2e07119af39a9d93b625e5cdc1b2effc821c66b
+Patched 5ff35001b2e356273868e06c2760c3a71a8bd350
+
+Desktop suite (GUI and Web UI enabled)
+Base and patch each passed all 26 project tests.
+
+Focused widget comparison (including Qt Test setup and teardown)
+Base failed 11 of 15 checks. The unfiltered controls passed.
+Patch passed all 15 checks, including 1,000 deterministic mixed updates.
+Patch passed 10 repeated runs, plus an AddressSanitizer and UndefinedBehaviorSanitizer run.
+
+BEFORE · widget tests
+PASS   : RssLiveFilter::initTestCase()
+FAIL!  : RssLiveFilter::unrelatedArrivalDoesNotChangeSelection() Compared lists have different sizes.
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(empty)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(empty-unread)
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(mixed-case) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(combined) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(unicode) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(literal) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(spaces) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::initialAndLiveResultsAgree(no-match) Compared lists have different sizes.
+FAIL!  : RssLiveFilter::changingFiltersAndFeeds() Compared lists have different sizes.
+FAIL!  : RssLiveFilter::folderReplaysAndForwardsOnlyMatches() Compared lists have different sizes.
+FAIL!  : RssLiveFilter::interleavedUpdates() '!list.mapRSSArticle(article)' returned FALSE. ()
+FAIL!  : RssLiveFilter::removingHiddenAndVisibleArticles() Compared values are not the same
+PASS   : RssLiveFilter::cleanupTestCase()
+Totals: 4 passed, 11 failed, 0 skipped, 0 blacklisted, 12ms
+
+BEFORE · reader integration
+RSS view "feed" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: false
+
+BEFORE · reader integration
+RSS view "all" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: false
+
+BEFORE · reader integration
+RSS view "unread" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: false
+
+AFTER · widget tests
+PASS   : RssLiveFilter::initTestCase()
+PASS   : RssLiveFilter::unrelatedArrivalDoesNotChangeSelection()
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(empty)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(empty-unread)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(mixed-case)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(combined)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(unicode)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(literal)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(spaces)
+PASS   : RssLiveFilter::initialAndLiveResultsAgree(no-match)
+PASS   : RssLiveFilter::changingFiltersAndFeeds()
+PASS   : RssLiveFilter::folderReplaysAndForwardsOnlyMatches()
+PASS   : RssLiveFilter::interleavedUpdates()
+PASS   : RssLiveFilter::removingHiddenAndVisibleArticles()
+PASS   : RssLiveFilter::cleanupTestCase()
+Totals: 15 passed, 0 failed, 0 skipped, 0 blacklisted, 19ms
+
+AFTER · reader integration
+RSS view "feed" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: true
+
+AFTER · reader integration
+RSS view "all" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: true
+
+AFTER · reader integration
+RSS view "unread" Qt 6.12.1 platform "offscreen"
+Before refresh "debian" QList("Debian stable installer", "Debian live desktop")
+After Update all "debian" QList("Debian testing installer", "Debian stable installer", "Debian live desktop")
+Underlying feed size 5 newArticle signals 2 filter edits during refresh 0
+Selection preserved, unread articles 5
+After clearing filter QList("Ubuntu Desktop", "Debian testing installer", "Debian stable installer", "Fedora Workstation", "Debian live desktop")
+Live results equal rebuilt results: true
