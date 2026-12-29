@@ -66,6 +66,17 @@
 
 namespace
 {
+    bool hasIgnoredFiles(const TorrentContentModelItem *item)
+    {
+        if (item->priority() != BitTorrent::DownloadPriority::Mixed)
+            return (item->priority() == BitTorrent::DownloadPriority::Ignored);
+
+        // A mix of download priorities need not include any ignored files.
+        Q_ASSERT(item->itemType() == TorrentContentModelItem::FolderType);
+        const auto *folder = static_cast<const TorrentContentModelFolder *>(item);
+        return std::ranges::any_of(folder->children(), hasIgnoredFiles);
+    }
+
     class UnifiedFileIconProvider : public QFileIconProvider
     {
     public:
@@ -413,24 +424,7 @@ QVariant TorrentContentModel::data(const QModelIndex &index, const int role) con
         if (item->priority() == BitTorrent::DownloadPriority::Ignored)
             return Qt::Unchecked;
 
-        if (item->priority() == BitTorrent::DownloadPriority::Mixed)
-        {
-            Q_ASSERT(item->itemType() == TorrentContentModelItem::FolderType);
-
-            const auto *folder = static_cast<TorrentContentModelFolder *>(item);
-            const auto childItems = folder->children();
-            const bool hasIgnored = std::ranges::any_of(childItems
-                         , [](const TorrentContentModelItem *childItem)
-            {
-                const auto prio = childItem->priority();
-                return ((prio == BitTorrent::DownloadPriority::Ignored)
-                    || (prio == BitTorrent::DownloadPriority::Mixed));
-            });
-
-            return hasIgnored ? Qt::PartiallyChecked : Qt::Checked;
-        }
-
-        return Qt::Checked;
+        return hasIgnoredFiles(item) ? Qt::PartiallyChecked : Qt::Checked;
 
     case Qt::TextAlignmentRole:
         if ((index.column() == TorrentContentModelItem::COL_SIZE)
