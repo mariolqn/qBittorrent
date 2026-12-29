@@ -165,7 +165,9 @@ void TorrentContentLayoutModel::applyChangedFilePaths()
 {
     QString firstErrorMessage;
     qsizetype failedCount = 0;
-    for (const auto &[index, changedFilePath] : asConst(m_changedFilePaths).asKeyValueRange())
+    // A synchronous fileRenamed signal can remove entries during iteration.
+    const auto changedFilePaths = m_changedFilePaths;
+    for (const auto &[index, changedFilePath] : changedFilePaths.asKeyValueRange())
     {
         try
         {
@@ -197,19 +199,17 @@ Path TorrentContentLayoutModel::getFilePath(const int index) const
 
 void TorrentContentLayoutModel::onFileRenamed(const int fileIndex)
 {
-    const Path newFilePath = m_contentHandler->filePath(fileIndex);
-    const QModelIndex modelIndex = index(fileIndex, COL_PATH);
+    if (const auto it = m_changedFilePaths.constFind(fileIndex); it != m_changedFilePaths.cend())
+    {
+        // A newer edit can be pending when a previous rename completes.
+        if (it.value() != m_contentHandler->filePath(fileIndex))
+            return;
 
-    if (newFilePath == m_contentHandler->filePath(fileIndex))
-    {
-        if (m_changedFilePaths.remove(fileIndex))
-            emit dataChanged(modelIndex, modelIndex);
+        m_changedFilePaths.erase(it);
     }
-    else
-    {
-        m_changedFilePaths.insert(fileIndex, newFilePath);
-        emit dataChanged(modelIndex, modelIndex);
-    }
+
+    const QModelIndex modelIndex = index(fileIndex, COL_PATH);
+    emit dataChanged(modelIndex, modelIndex);
 }
 
 void TorrentContentLayoutModel::onFolderRenamed([[maybe_unused]] const Path &newFolderPath
