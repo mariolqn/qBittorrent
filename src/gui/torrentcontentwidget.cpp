@@ -185,10 +185,8 @@ int TorrentContentWidget::getFileIndex(const QModelIndex &index) const
 
 Path TorrentContentWidget::getItemPath(const QModelIndex &index) const
 {
-    Path path;
-    for (QModelIndex i = index; i.isValid(); i = i.parent())
-        path = Path(i.data().toString()) / path;
-    return path;
+    const QModelIndex nameIndex = index.siblingAtColumn(TorrentContentModelItem::COL_NAME);
+    return m_model->getItemPath(m_filterModel->mapToSource(nameIndex));
 }
 
 void TorrentContentWidget::setFilterPattern(const QString &patternText, const FilterPatternFormat format)
