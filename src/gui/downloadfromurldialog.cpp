@@ -143,10 +143,21 @@ void DownloadFromURLDialog::onSubmit()
 
 void DownloadFromURLDialog::keyPressEvent(QKeyEvent *event)
 {
-    if ((event->modifiers() == Qt::ControlModifier) && (event->key() == Qt::Key_Return))
+    if ((event->key() == Qt::Key_Return) || (event->key() == Qt::Key_Enter))
     {
-        onSubmit();
-        return;
+        const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+        if (modifiers == Qt::ControlModifier)
+        {
+            onSubmit();
+            return;
+        }
+
+        // QDialog can activate the default button for any keypad combination.
+        if (modifiers != Qt::NoModifier)
+        {
+            event->ignore();
+            return;
+        }
     }
 
     QDialog::keyPressEvent(event);
