@@ -75,9 +75,11 @@ LineEdit::LineEdit(QWidget *parent)
 
 void LineEdit::keyPressEvent(QKeyEvent *event)
 {
-    if ((event->modifiers() == Qt::NoModifier) && (event->key() == Qt::Key_Escape))
+    if ((event->modifiers() == Qt::NoModifier) && (event->key() == Qt::Key_Escape) && !text().isEmpty())
     {
+        event->accept();
         clear();
+        return;
     }
 
     QLineEdit::keyPressEvent(event);
