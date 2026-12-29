@@ -37,7 +37,6 @@
 #include <QIcon>
 #include <QMimeData>
 #include <QPointer>
-#include <QScopeGuard>
 #include <QSet>
 #include <QUrl>
 
@@ -199,7 +198,6 @@ void TorrentContentModel::updateFilesProgress()
         m_filesIndex[i]->setProgress(filesProgress[i]);
     // Update folders progress in the tree
     m_rootItem->recalculateProgress();
-    m_rootItem->recalculateAvailability();
 }
 
 void TorrentContentModel::updateFilesPriorities()
@@ -218,6 +216,9 @@ void TorrentContentModel::updateFilesPriorities()
 
 void TorrentContentModel::updateFilesAvailability()
 {
+    if (m_filesIndex.isEmpty())
+        return;
+
     Q_ASSERT(m_contentHandler && m_contentHandler->hasMetadata());
 
     m_contentHandler->fetchAvailableFileFractions().then(this
@@ -228,8 +229,13 @@ void TorrentContentModel::updateFilesAvailability()
 
         for (qsizetype i = 0; i < m_filesIndex.size(); ++i)
             m_filesIndex[i]->setAvailability(availableFileFractions.value(i, 0));
-        // Update folders progress in the tree
-        m_rootItem->recalculateProgress();
+        m_rootItem->recalculateAvailability();
+
+        const QList<ColumnInterval> columns =
+        {
+            {TorrentContentModelItem::COL_AVAILABILITY, TorrentContentModelItem::COL_AVAILABILITY}
+        };
+        notifySubtreeUpdated({}, columns);
     });
 }
 
@@ -633,9 +639,8 @@ void TorrentContentModel::populate()
         m_itemByPath.insert(filePath, fileItem);
     }
 
-    updateFilesProgress();
     updateFilesPriorities();
-    updateFilesAvailability();
+    updateFilesProgress();
 }
 
 TorrentContentModelFolder *TorrentContentModel::populateFolder(const Path &folderPath, const PopulateFolderFlags flags)
@@ -718,6 +723,7 @@ void TorrentContentModel::onMetadataReceived()
     beginResetModel();
     populate();
     endResetModel();
+    updateFilesAvailability();
 }
 
 void TorrentContentModel::onFileRenamed(const int fileIndex, const Path &oldFilePath)
@@ -805,7 +811,6 @@ void TorrentContentModel::onFolderRenamingFailed(const Path &newFolderPath, cons
 void TorrentContentModel::setContentHandler(BitTorrent::TorrentContentHandler *contentHandler)
 {
     beginResetModel();
-    [[maybe_unused]] const auto modelResetGuard = qScopeGuard([this] { endResetModel(); });
 
     if (m_contentHandler)
     {
@@ -837,6 +842,9 @@ void TorrentContentModel::setContentHandler(BitTorrent::TorrentContentHandler *c
         connect(m_contentHandler, &BitTorrent::TorrentContentHandler::folderRenamingFailed
                 , this, &TorrentContentModel::onFolderRenamingFailed);
     }
+
+    endResetModel();
+    updateFilesAvailability();
 }
 
 BitTorrent::TorrentContentHandler *TorrentContentModel::contentHandler() const
@@ -853,35 +861,27 @@ void TorrentContentModel::refresh()
     if (!m_contentHandler || !m_contentHandler->hasMetadata()) [[unlikely]]
         return;
 
-    updateFilesProgress();
     updateFilesPriorities();
-    updateFilesAvailability();
+    updateFilesProgress();
 
     const QList<ColumnInterval> columns =
     {
         {TorrentContentModelItem::COL_NAME, TorrentContentModelItem::COL_NAME},
-        {TorrentContentModelItem::COL_PROGRESS, TorrentContentModelItem::COL_AVAILABILITY}
+        {TorrentContentModelItem::COL_PROGRESS, TorrentContentModelItem::COL_REMAINING}
     };
-    notifySubtreeUpdated(index(0, 0), columns);
+    notifySubtreeUpdated({}, columns);
+    updateFilesAvailability();
 }
 
 void TorrentContentModel::notifySubtreeUpdated(const QModelIndex &index, const QList<ColumnInterval> &columns)
 {
     // For best performance, `columns` entries should be arranged from left to right
 
-    Q_ASSERT(index.isValid());
-
-    // emit itself
-    for (const ColumnInterval &column : columns)
-        emit dataChanged(index.siblingAtColumn(column.first()), index.siblingAtColumn(column.last()));
-
-    // propagate up the model
-    QModelIndex parentIndex = parent(index);
-    while (parentIndex.isValid())
+    // Notify the item and its ancestors. An invalid index denotes the invisible root.
+    for (QModelIndex item = index; item.isValid(); item = item.parent())
     {
         for (const ColumnInterval &column : columns)
-            emit dataChanged(parentIndex.siblingAtColumn(column.first()), parentIndex.siblingAtColumn(column.last()));
-        parentIndex = parent(parentIndex);
+            emit dataChanged(item.siblingAtColumn(column.first()), item.siblingAtColumn(column.last()));
     }
 
     // propagate down the model
