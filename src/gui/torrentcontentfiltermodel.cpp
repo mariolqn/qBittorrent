@@ -103,12 +103,10 @@ bool TorrentContentFilterModel::lessThan(const QModelIndex &left, const QModelIn
                 return m_naturalLessThan(strL, strR);
             }
 
-            if ((leftType == TorrentContentModelItem::FolderType) && (sortOrder() == Qt::AscendingOrder))
-            {
-                return true;
-            }
-
-            return false;
+            // The proxy swaps the operands for descending order. Keep folders first.
+            return (sortOrder() == Qt::AscendingOrder)
+                    ? (leftType == TorrentContentModelItem::FolderType)
+                    : (rightType == TorrentContentModelItem::FolderType);
         }
     }
 
